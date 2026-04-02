@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                String              @id @default(cuid())
+  email             String              @unique
+  emailHash         String              @unique // For lookups without email
+  encryptedData     EncryptedData?
+  devices           Device[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model EncryptedData {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Encryption metadata
+  salt             String   // Base64 encoded
+  encryptedDEK     String   // Base64 encoded
+  dekNonce         String   // Base64 encoded
+  
+  // Encrypted user data
+  ciphertext       String   // Base64 encoded
+  dataNonce        String   // Base64 encoded
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Device {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  deviceId         String   // Unique device identifier
+  deviceName       String?  // e.g., "iPhone 12", "Chrome on MacBook"
+  
+  lastLogin        DateTime @default(now())
+  createdAt        DateTime @default(now())
+  
+  @@unique([userId, deviceId])
+}
